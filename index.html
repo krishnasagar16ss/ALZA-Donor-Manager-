@@ -37,6 +37,16 @@
 
 </main><div id="associatePicker" class="picker-backdrop" aria-hidden="true"><div class="picker-sheet" role="dialog" aria-modal="true" aria-label="Select associate"><div class="picker-head"><strong>Select associate</strong><button type="button" id="closeAssociatePicker" class="secondary">Close</button></div><input id="associatePickerSearch" class="picker-search" placeholder="Search associate name…" autocomplete="off"><div id="associatePickerList" class="picker-list"></div></div></div>
 <footer>ALZA ORG Donor Manager · Open-access workspace. Donor information is visible to anyone with this link.</footer>
+<script>
+(function(){
+ const el=document.getElementById('connection');
+ const show=function(text){if(el){el.textContent=text;el.className='pill warn'}};
+ show('HTML loaded · checking JavaScript…');
+ window.addEventListener('error',function(e){show('JavaScript error: '+(e.message||'module failed to start')+(e.lineno?' · line '+e.lineno:''));const m=document.getElementById('message');if(m){m.textContent='JavaScript startup error: '+(e.message||'Unknown error')+(e.filename?' · '+e.filename:'')+(e.lineno?' · line '+e.lineno:'');m.className='notice error';m.classList.remove('hidden')}});
+ window.addEventListener('unhandledrejection',function(e){const reason=e.reason;show('Startup error: '+(reason&&reason.message||String(reason)));const m=document.getElementById('message');if(m){m.textContent='Startup error: '+(reason&&reason.message||String(reason));m.className='notice error';m.classList.remove('hidden')}});
+ setTimeout(function(){if(el&&el.textContent==='HTML loaded · checking JavaScript…')show('JavaScript module did not start · check browser module support/network')},8000);
+})();
+</script>
 <script type="module">
 const bootStatus=document.getElementById('connection');if(bootStatus){bootStatus.textContent='Loading app libraries…';bootStatus.className='pill warn'}let createClient,XLSX,pdfjsLib;try{const libs=await Promise.race([Promise.all([import('https://esm.sh/@supabase/supabase-js@2.49.8'),import('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/+esm'),import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs')]),new Promise((_,reject)=>setTimeout(()=>reject(new Error('App libraries did not load within 20 seconds. Check whether the browser or network is blocking esm.sh or jsDelivr.')),20000))]);createClient=libs[0].createClient;XLSX=libs[1];pdfjsLib=libs[2]}catch(e){if(bootStatus){bootStatus.textContent='App library load failed';bootStatus.className='pill warn'}const msg=document.getElementById('message');if(msg){msg.textContent='The app could not load its required JavaScript libraries: '+e.message;msg.className='notice error';msg.classList.remove('hidden')}throw e}
 pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';
