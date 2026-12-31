@@ -102,7 +102,7 @@ for(let i=0;i<emails.length;i+=150){const {data,error}=await supabase.from('dm_d
 const donors=[...new Map([...byPhone.values(),...byEmail.values()].map(d=>[d.id,d])).values()],ids=donors.map(d=>d.id),activeIds=new Set();
 for(let i=0;i<ids.length;i+=150){const {data,error}=await supabase.from('dm_allocations').select('donor_id').in('donor_id',ids.slice(i,i+150)).is('released_at',null);if(error)throw error;(data||[]).forEach(x=>activeIds.add(x.donor_id))}
 const donorByRow=new Map();
-rows.forEach(r=>{const emailKey=String(r.email||'').trim().toLowerCase(),match=byPhone.get(r.phone_key)||byEmail.get(emailKey);if(match)donorByRow.set(r,match.id);r._alreadyAllocated=!!(match&&activeIds.has(match.id));r._historicalDuplicate=!!match});
+rows.forEach(r=>{const emailKey=String(r.email||'').trim().toLowerCase(),match=byPhone.get(r.phone_key)||byEmail.get(emailKey);r._matchedDonorId=match?.id||null;if(match)donorByRow.set(r,match.id);r._alreadyAllocated=!!(match&&activeIds.has(match.id));r._historicalDuplicate=!!match});
 const seen=new Set();
 freshRows=rows.filter(r=>{const id=donorByRow.get(r),emailKey=String(r.email||'').trim().toLowerCase(),identity=id||r.phone_key||('email:'+emailKey);if(!r.phone_key||r._alreadyAllocated||seen.has(identity))return false;seen.add(identity);return true});
 excluded=freshRows;render();
