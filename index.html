@@ -79,10 +79,9 @@ function applyMapping(){const mapped=rawRows.map(r=>({donor_name:String(r.donor_
 async function persistImportedData(){
 const all=rows.filter(r=>r.phone_key);if(!all.length)return {saved:0,duplicates:0};
 const keys=[...new Set(all.map(r=>r.phone_key))],emails=[...new Set(all.map(r=>String(r.email||'').trim().toLowerCase()).filter(Boolean))];
-const [phoneRes,emailRes]=await Promise.all([supabase.from('dm_donors').select('id,phone_key,email_key').in('phone_key',keys),emails.length?supabase.from('dm_donors').select('id,phone_key,email_key').in('email_key',emails):Promise.resolve({data:[],error:null})]);
-if(phoneRes.error)throw phoneRes.error;if(emailRes.error)throw emailRes.error;
-const donorMap=new Map(),byPhone=new Map((phoneRes.data||[]).map(d=>[d.phone_key,d])),byEmail=new Map();
-(emailRes.data||[]).forEach(d=>{if(d.email_key&&!byEmail.has(d.email_key))byEmail.set(d.email_key,d)});
+const donorMap=new Map(),byPhone=new Map(),byEmail=new Map();
+for(let i=0;i<keys.length;i+=150){const {data,error}=await supabase.from('dm_donors').select('id,phone_key,email_key').in('phone_key',keys.slice(i,i+150));if(error)throw error;(data||[]).forEach(d=>byPhone.set(d.phone_key,d))}
+for(let i=0;i<emails.length;i+=150){const {data,error}=await supabase.from('dm_donors').select('id,phone_key,email_key').in('email_key',emails.slice(i,i+150));if(error)throw error;(data||[]).forEach(d=>{if(d.email_key&&!byEmail.has(d.email_key))byEmail.set(d.email_key,d)})}
 all.forEach(r=>{const match=byPhone.get(r.phone_key)||byEmail.get(String(r.email||'').trim().toLowerCase());if(match){donorMap.set(r.phone_key,match.id);r._historicalDuplicate=true}else r._historicalDuplicate=false});
 const newRows=all.filter(r=>!donorMap.has(r.phone_key)),payloadByPhone=new Map(),newEmailKeys=new Set();
 newRows.forEach(r=>{const emailKey=String(r.email||'').trim().toLowerCase();if(emailKey&&newEmailKeys.has(emailKey))return;if(emailKey)newEmailKeys.add(emailKey);if(!payloadByPhone.has(r.phone_key))payloadByPhone.set(r.phone_key,{phone_key:r.phone_key,email_key:emailKey||null,donor_name:r.donor_name||null,email:r.email||null,phone_display:r.phone_display,latest_donation_amount:parseDonationAmount(r.amount),previous_ba_name:r.ba||null,last_seen_at:new Date().toISOString(),updated_at:new Date().toISOString()})});
